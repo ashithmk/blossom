@@ -2,7 +2,7 @@
 // This browser PIN is part of the surprise. Anyone with the files can read it.
 window.gift = {
   recipient: "Baby",
-  pin: "0000",
+  pin: "7744",
   heading: "Happy Birthday, My Girl!",
   greeting: ["I know this isn't a normal birthday gift...", "But I made this just for you."],
   photos: [
