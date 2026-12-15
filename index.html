@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fce2e5">
+  <title>For you, my love</title>
+  <link rel="icon" href="assets/images/flower-0.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="content.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <main id="stage">
+    <section id="welcome" aria-label="Welcome">
+      <button id="begin" aria-label="Touch the blossom">
+        <span class="script">Touch the blossom</span>
+        <img class="blossom" src="assets/images/flower-0.webp" alt="">
+      </button>
+    </section>
+    <section hidden id="pin" aria-labelledby="pin-title">
+      <div class="pad">
+        <img class="blossom" src="assets/images/flower-0.webp" alt="">
+        <h1 class="script" id="pin-title">For you, my love</h1>
+        <p class="script">I love you</p>
+        <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div id="keys" role="group" aria-label="Enter four digits"></div>
+        <p id="feedback" role="status"></p>
+        <span class="sr" id="digit-count" aria-live="polite"></span>
+      </div>
+    </section>
+    <section hidden id="bloom" aria-label="The second blossom">
+      <button id="open-bloom">
+        <img class="blossom" src="assets/images/flower-0.webp" alt="">
+        <span class="hint">Touch the blossom</span>
+      </button>
+    </section>
+    <section hidden id="greeting" aria-label="A birthday message">
+      <div class="message">
+        <svg viewBox="0 0 100 100" width="100" aria-hidden="true" fill="#ee868c" stroke="#573039" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M48 20Q35 7 43 6Q47 5 49 9Q56 2 58 9Q59 13 48 20ZM25 38Q13 30 19 27Q22 26 24 29Q30 24 31 30Q31 33 25 38ZM72 34Q59 24 65 21Q69 19 71 23Q78 17 79 24Q79 28 72 34Z"/>
+          <path d="M10 44v4m-2-2h4m72-5v5m-2-2h4M32 13v4m-2-2h4M64 9h1"/>
+          <ellipse cx="50" cy="82" rx="39" ry="9" fill="#fffdf3"/>
+          <path d="M19 54v22c0 12 62 12 62 0V54" fill="#f3b77f"/>
+          <path d="M18 57v10q5 8 10-1t10 1t11 0t11 0t11 0t11-1V56C82 40 18 42 18 57Z" fill="#fffaf4"/>
+          <path d="M46 52V36h8v16q-4 3-8 0Z" fill="#f6a4ad"/>
+          <path d="M50 34q-7-3 0-13q7 10 0 13Z" fill="#ffd47a"/>
+        </svg>
+        <div id="intro"></div>
+      </div>
+    </section>
+    <section hidden id="fire" aria-label="Light the birthday candles">
+      <button id="ignite" aria-label="Light the birthday candles">
+        <svg viewBox="0 0 48 56" width="46" aria-hidden="true">
+          <defs><linearGradient id="warm" x2="0" y2="1"><stop stop-color="#f3423e"/><stop offset="1" stop-color="#ffa943"/></linearGradient></defs>
+          <path fill="url(#warm)" d="M22 1C26 14 12 18 12 29Q6 24 10 14C-8 36 7 54 24 54C50 54 48 28 36 15Q37 24 33 25C35 15 28 6 22 1"/>
+          <path fill="#ffe175" d="M23 51C9 50 14 36 21 29Q19 37 23 37Q29 31 26 23C40 37 35 51 23 51"/>
+        </svg>
+      </button>
+    </section>
+    <section hidden id="cake" aria-label="Cut the cake">
+      <div class="cake-area">
+        <h1>Swipe to Cut the Cake! 🎂</h1>
+        <p>Drag your finger/cursor to slice</p>
+        <button id="slice" class="gesture" aria-label="Cut the cake with a swipe or press Enter">
+          <canvas width="76" height="76" class="pixel"></canvas>
+          <svg id="trail" aria-hidden="true"><polyline fill="none" stroke="#d87e85" stroke-linecap="round" stroke-width="4"/></svg>
+        </button>
+        <div id="meter" hidden><span>0%</span></div>
+      </div>
+    </section>
+    <section hidden id="wish" aria-label="Birthday celebration">
+      <div class="wish-wrap">
+        <h1 id="birthday"></h1>
+        <canvas width="76" height="76" class="pixel" aria-label="Pink birthday cake with three candles"></canvas>
+      </div>
+    </section>
+    <section hidden id="gallery" aria-labelledby="memories">
+      <div class="album">
+        <h1 id="memories">Beautiful Memories</h1>
+        <div class="rule"></div><p>Swipe the cards ✦</p>
+        <button id="deck" class="gesture" aria-label="Swipe to the next photo or press Enter">
+          <img id="under" alt="" draggable="false">
+          <img id="front" alt="" draggable="false">
+        </button>
+        <span class="sr" id="photo-status" role="status"></span>
+      </div>
+    </section>
+    <section hidden id="pull" aria-label="One more surprise">
+      <div class="pendant">
+        <div class="cord"></div>
+        <div class="face"><i></i><i></i><b></b></div>
+        <div class="chain"><button class="gesture" id="handle" aria-label="Pull the string down or press Enter"></button></div>
+      </div>
+      <p class="hint">Drag the string down to pull</p>
+    </section>
+    <section hidden id="envelope" aria-labelledby="mail-title">
+      <div class="mail">
+        <h1 id="mail-title">A Letter, Just For You</h1>
+        <p>Tap the envelope to unseal</p>
+        <button id="unseal" aria-label="Open your birthday letter" aria-haspopup="dialog">
+          <i class="flap"></i><i class="paper"></i><i class="pocket"></i>
+          <span class="stamp">✦</span><small>✧ Tap to unseal ✧</small>
+        </button>
+        <div class="ornament" aria-hidden="true">◆</div>
+      </div>
+    </section>
+    <button id="back" class="nav" hidden aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+    <button id="next" class="nav" hidden aria-label="Next"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+  </main>
+  <div id="effects" aria-hidden="true"></div>
+  <dialog id="letter" aria-labelledby="letter-title">
+    <div class="letter-box">
+      <button id="close" aria-label="Close letter" autofocus>×</button>
+      <h1 id="letter-title">Happy Birthday ✨</h1>
+      <p class="script">Just for you ♡</p>
+      <div id="words" tabindex="0" role="region" aria-label="Your birthday letter"></div>
+      <button id="skip">Show full letter</button>
+    </div>
+  </dialog>
+  <noscript>Please enable JavaScript to open the birthday surprise.</noscript>
+</body>
+</html>
