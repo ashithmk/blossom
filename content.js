@@ -2,6 +2,12 @@
 // This browser PIN is part of the surprise. Anyone with the files can read it.
 window.gift = {
   recipient: "Lady",
+  // The developer credit is separate from the birthday message.
+  creator: {
+    name: "Ashith MK",
+    intro: "Full-stack developer in Kerala, India.",
+    portfolio: "https://ashithmk.dev/"
+  },
   pin: "2005",
   heading: "Happy Birthday, My Girl!",
   greeting: ["I know this isn't a normal birthday gift...", "But I made this just for you."],
@@ -38,6 +44,6 @@ window.gift = {
     "I wish I could’ve been there to cut the cake with you. And yes, I’m a little sad that I only have that one photo. Next time we’re together, can we take a few more? Even the blurry ones. Especially those.",
     "Of all the little notes you just read, the last one is the one I hope you remember on the hard days. Take a breath. You’ve got time, and you can always call me.",
     "I hope this year brings you closer to the things you’ve been quietly working towards. I’ll be cheering for you the whole way.",
-    "Happy 21st, My Lady. I love you, My Highness. ♡"
+    "Happy 21st, Lady. I love you, My Highness. ♡"
   ]
 };

@@ -490,3 +490,97 @@ dialog::backdrop{background:#34142a7a;backdrop-filter:blur(6px)}
  .pressed{width:34px}
  #words{font-size:20px}
 }
+
+/* Site credit is separate from the personal note and its signature. */
+#envelope{
+  grid-template-rows:1fr auto;
+  padding: max(60px,env(safe-area-inset-top)) 0 max(17px,env(safe-area-inset-bottom));
+  gap:18px;
+}
+#envelope .mail{padding:1.8dvh 0 3dvh}
+#creator{
+  background:var(--fiber),#fff6e8ed;
+  border-radius:2px;
+  box-shadow:0 5px 17px #532e2926;
+  color:#502138;
+  padding:13px 22px 2px;
+  width:min(90vw,365px);
+  line-height:1.4;
+}
+#creator h2{font:400 clamp(17px,4.6vw,20px)/1.35 Georgia,serif;margin:0}
+#creator-name{color:#7a2539}
+#creator p{font:500 clamp(12px,3.3vw,14px)/1.5 Mali;margin:4px 0 0}
+#portfolio{
+  min-height:44px;display:inline-flex;align-items:center;gap:5px;
+  font:500 14px/1.2 Mali;color:#78243b;text-underline-offset:4px;
+  text-decoration-color:#ac6b65
+}
+#portfolio:hover,#portfolio:focus-visible{color:#412237;text-decoration-thickness:2px}
+#portfolio:focus-visible{outline:2px solid #803325;outline-offset:1px}
+#portfolio svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#letter-actions #sound{
+  position:absolute;top:auto;bottom:9px;right:3%;
+  background:none;box-shadow:none;border:0;color:#69382b;
+}
+#letter-actions #sound:focus-visible{outline:2px solid #803325;outline-offset:-6px}
+@media(max-width:410px){#creator{width:92vw;padding-inline:8px}}
+@media(max-height:680px){
+  #envelope{gap:9px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  #envelope .mail{padding:1dvh 0}
+  .mail p{margin-bottom:3dvh}
+  .mail #unseal{width:min(72vw,42dvh)}
+  #creator{padding-top:9px}
+  #creator p{margin-top:1px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #envelope{grid-template-rows:1fr;grid-template-columns:1.12fr 1fr;padding:46px 5vw 12px;gap:3vw}
+  #creator{width:100%;padding-inline:8px}
+  #creator h2{font-size:17px}
+  #creator p{font-size:12px}
+  .mail #unseal{width:min(38vw,64dvh)}
+  .mail h1{font-size:min(4.3vw,8dvh)}
+  .mail p{font-size:min(3.4vw,5dvh);padding:6px 8px}
+  #letter-actions #sound{bottom:3px}
+}
+#envelope #creator {
+    position: fixed;
+    bottom: 12px;
+    left: 18px;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    width: auto;
+    z-index: 100;
+}
+
+#creator #portfolio {
+    font-family: Mali, sans-serif;
+    font-size: 13px;
+    color: white;
+    text-decoration: none;
+    opacity: 0.8;
+    text-shadow: 0 1px 5px #000;
+    transition: opacity 0.3s ease;
+}
+
+#creator #creator-name {
+    color: inherit;
+    font-weight: bold;
+}
+
+#creator #portfolio:hover {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    #envelope #creator {
+        bottom: calc(5px + env(safe-area-inset-bottom));
+        left: 12px;
+    }
+
+    #creator #portfolio {
+        font-size: 11px;
+    }
+}

@@ -20,6 +20,7 @@ window.giftSound = (() => {
         ctx=new AudioEngine();
         bus=ctx.createGain();
         bus.connect(ctx.destination);
+        loadLoops();
       }
       if(ctx.state!=="running") ctx.resume().catch(()=>{});
     } catch { ctx=null; }
@@ -38,39 +39,105 @@ window.giftSound = (() => {
     player.preload="auto";
     player.load();
   }
-  function music(name="") {
-    if(current===name) return;
-    player.pause();
-    blocked=false;
-    current=name;
-    if(!name) return;
-    prepare(name);
-    player.loop=name==="quotes";
-    player.currentTime=0;
-    resumeMusic();
+  // Short loops are decoded only after the first gesture. A late decode always
+  // checks the current scene again before it can start playback.
+  const layers={wind:{},pen:{}};
+  let writing=false, fadingOut=false;
+  function loadLoops(){
+    for(const [name,layer] of Object.entries(layers)){
+      const bytes=Uint8Array.from(atob(window.giftLoops[name]),c=>c.charCodeAt(0));
+      ctx.decodeAudioData(bytes.buffer,buffer=>{
+        layer.buffer=buffer;
+        syncLayers();
+      },()=>console.warn("Could not decode "+name));
+    }
   }
-  function visibility() {
-    if(document.hidden) {
+  function setLayer(layer,enabled,fade){
+    if(!ctx || !layer.buffer || enabled===Boolean(layer.source)) return;
+    if(!enabled){
+      layer.source.stop();
+      layer.source=null;
+      return;
+    }
+    const source=ctx.createBufferSource(),gain=ctx.createGain();
+    source.buffer=layer.buffer;
+    source.loop=true;
+    source.connect(gain).connect(bus);
+    gain.gain.setValueAtTime(0,ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(1,ctx.currentTime+fade);
+    source.onended=()=>{source.disconnect();gain.disconnect()};
+    layer.source=source;
+    layer.gain=gain;
+    source.start();
+  }
+  function syncLayers(){
+    const quietScene=!current && !muted && !document.hidden && !fadingOut;
+    //setLayer(layers.wind,quietScene,1.25);
+    setLayer(layers.pen,quietScene && writing,.3);
+  }
+  function setWriting(value){
+    writing=value;
+    syncLayers();
+  }
+  function theme(scene){
+    if(scene==="cake" || scene==="wish") return "birthday";
+    if(scene==="notes") return "quotes";
+    return "";
+  }
+  function leaving(to){
+    if(theme(to)===current) return;
+    fadingOut=true;
+    if(current) {
       player.pause();
-      if(bus) bus.gain.value=0;
-      silenceEffects();
-    } else if(!muted) {
+      current="";
+      blocked=false;
+    }
+    // Fade during the existing reveal. The player cannot start until wind stops.
+    if(layers.wind.source) layers.wind.gain.gain.setTargetAtTime(0,ctx.currentTime,.08);
+  }
+  function enter(scene){
+    fadingOut=false;
+    const name=theme(scene);
+    if(name!==current){
+      player.pause();
+      blocked=false;
+      current=name;
+      syncLayers();
+      if(name){
+        prepare(name);
+        player.loop=name==="quotes";
+        player.currentTime=0;
+        resumeMusic();
+      }
+    } else syncLayers();
+    if(scene==="party") prepare("birthday");
+    if(scene==="pull") prepare("quotes");
+  }
+  function suspend(){
+    player.pause();
+    if(bus) bus.gain.value=0;
+    silenceEffects();
+    setLayer(layers.wind,false);
+    setLayer(layers.pen,false);
+  }
+  function visibility(){
+    if(document.hidden) return suspend();
+    if(!muted){
       if(bus) bus.gain.value=1;
+      syncLayers();
       resumeMusic();
     }
   }
   document.addEventListener("visibilitychange",visibility);
-  window.addEventListener("pagehide",()=>player.pause());
+  window.addEventListener("pagehide",suspend);
   window.addEventListener("pageshow",visibility);
   button.onclick=()=>{
     muted=!muted;
     button.setAttribute("aria-pressed",String(muted));
     button.title=muted?"Turn sound on":"Mute sound";
-    if(bus) bus.gain.value=muted?0:1;
-    if(muted) {player.pause();silenceEffects()}
-    else {enable();resumeMusic();effect("tap")}
+    if(muted) suspend();
+    else {enable();visibility();effect("tap")}
   };
-
 
   const clips=new Map();
   const playing=new Set();
@@ -104,5 +171,5 @@ window.giftSound = (() => {
     for(const sound of playing) sound.stop();
     playing.clear();
   }
-  return {effect,music,prepare};
+  return {effect,enter,leaving,setWriting};
 })();

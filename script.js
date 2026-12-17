@@ -2,7 +2,13 @@
 (() => {
   const $ = id => document.getElementById(id);
   const config = window.gift;
-  const {effect,music,prepare}=window.giftSound;
+  const {effect,enter,leaving,setWriting}=window.giftSound;
+  $("creator-name").textContent=config.creator.name;
+  $("creator-intro").textContent=config.creator.intro;
+  const portfolio=new URL(config.creator.portfolio);
+  $("portfolio").href=portfolio.href;
+  $("portfolio-domain").textContent=portfolio.hostname;
+  $("portfolio").onclick=()=>effect("tap");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = $("stage"), fx = $("effects");
   let active = "welcome", busy = false, digits = "", noteIndex = 0, opened = false;
@@ -117,9 +123,8 @@
     $(name).hidden = false;
     $(name).scrollTop = 0;
     if(name==="pin") resetPin();
-    if(name==="notes") {renderNote();music("quotes")}
-    if(name==="pull") prepare("quotes");
-    if(name==="cake") prepare("birthday");
+    enter(name);
+    if(name==="notes") renderNote();
     if(name==="cake") clearCut();
     navigation();
   }
@@ -127,7 +132,7 @@
     if (busy || !to || $("letter").open || memory.open) return;
     lock(true);
     stopConfetti();
-    if(active==="notes" || active==="wish") music();
+    leaving(to);
     if(kind==="wave" || kind==="radial") effect("soft");
     if(kind==="unlock") effect("latch");
     if(kind==="slide") effect("tap");
@@ -392,7 +397,6 @@
     if(active!=="cake" || busy) return;
     lock(true);
     effect("cut");
-    music("birthday");
     slice.classList.add("finished");
     meter.hidden=false;
     meter.style.setProperty("--done","100%");
@@ -594,6 +598,7 @@
   let typingTimer;
   function completeLetter(fromStart=true){
     clearInterval(typingTimer);
+    setWriting(false);
     $("skip").hidden=true;
     $("again").hidden=false;
     words.classList.remove("typing");
@@ -604,6 +609,7 @@
     let i=0;
     words.textContent="";
     words.classList.add("typing");
+    setWriting(true);
     $("skip").hidden=false;
     $("again").hidden=true;
     typingTimer=setInterval(()=>{
@@ -624,6 +630,7 @@
     if(opened || reduced.matches) completeLetter();else typeLetter();
     opened=true;
     effect("unfold");
+    $("letter-actions").append($("sound"));
     letter.showModal();
     if(!reduced.matches) letter.animate([{transform:"perspective(950px) translateY(90px) rotateX(-31deg) rotate(-4deg) scale(.73)",opacity:0},{transform:"perspective(950px) rotateX(3deg) rotate(.45deg)",opacity:1,offset:.76},{transform:"rotate(-.4deg)",opacity:1}],{duration:540,easing:"ease-out"});
     lock(false);
@@ -635,5 +642,12 @@
     words.focus({preventScroll:true});
   };
   $("close").onclick=()=>letter.close();
-  letter.onclose=()=>{effect("close");clearInterval(typingTimer);seal.classList.remove("open");seal.focus()};
+  letter.onclose=()=>{
+    clearInterval(typingTimer);
+    setWriting(false);
+    stage.before($("sound"));
+    effect("close");
+    seal.classList.remove("open");
+    seal.focus();
+  };
 })();
