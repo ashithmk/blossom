@@ -8,7 +8,12 @@
   <link rel="icon" href="assets/images/flower-0.webp">
   <link rel="stylesheet" href="style.css">
   <script defer src="content.js"></script>
+  <script defer src="assets/audio/foley.js"></script>
+  <script defer src="sound.js"></script>
   <script defer src="script.js"></script>
+  <!-- Audio credits: postit-remove-2.ogg by Ignitor (edited and mixed)
+       https://freesound.org/people/Ignitor/sounds/182575/ — CC BY 3.0
+       https://creativecommons.org/licenses/by/3.0/ • Full credits in foley.js. -->
 </head>
 <body>
   <div id="world" aria-hidden="true">
@@ -16,6 +21,14 @@
     <div id="glow"></div>
     <div id="petals"></div>
   </div>
+  <audio id="music" hidden preload="none" data-birthday="assets/audio/birthday.mp3" data-quotes="assets/audio/quotes.mp3"></audio>
+  <button id="sound" class="nav" aria-label="Mute sound" aria-pressed="false" title="Mute sound">
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+      <path class="waves" d="M15.5 8.5q3 3.5 0 7M18.5 5.5q6 6.5 0 13"/>
+      <path class="muted" d="m16 10 5 5m0-5-5 5"/>
+    </svg>
+  </button>
   <main id="stage" data-scene="welcome">
     <section id="welcome" aria-label="Welcome">
       <button id="begin" aria-label="Touch the blossom">
@@ -59,25 +72,39 @@
     <section hidden id="cake" aria-label="Cut the cake">
       <div class="cake-area">
         <h1>Make a wish</h1>
-        <p id="cut-hint" role="status">Drag the knife from left to right across the cake.</p>
+        <p id="cut-hint" role="status">Drag the knife across the dotted line to cut a slice.</p>
         <button id="slice" class="gesture" aria-label="Slice the cake. Drag across it, or press Enter." aria-describedby="cut-hint">
           <img src="assets/images/jelly.svg" class="jelly" alt="" draggable="false">
           <span class="cut-line" aria-hidden="true"></span>
           <span class="knife" id="knife" aria-hidden="true">
-            <svg viewBox="0 0 176 52">
+            <svg viewBox="0 0 300 54">
               <defs>
-                <linearGradient id="steel" x2="0" y2="1">
-                  <stop stop-color="#fff"/><stop offset=".09" stop-color="#a5b3bf"/><stop offset=".5" stop-color="#eff6fb"/><stop offset=".71" stop-color="#bcc5d1"/><stop offset="1" stop-color="#f8fcff"/>
+                <linearGradient id="steel" x1="0" y1=".15" x2="1" y2=".48">
+                  <stop stop-color="#7e929f"/><stop offset=".14" stop-color="#f9ffff"/><stop offset=".25" stop-color="#b7c5d1"/><stop offset=".42" stop-color="#fff"/><stop offset=".58" stop-color="#c9d5de"/><stop offset=".79" stop-color="#f8fcfc"/><stop offset="1" stop-color="#828a96"/>
                 </linearGradient>
-                <linearGradient id="grip" x2="0" y2="1">
-                  <stop stop-color="#651f3d"/><stop offset=".22" stop-color="#d56978"/><stop offset=".55" stop-color="#9c3959"/><stop offset="1" stop-color="#581d37"/>
+                <linearGradient id="pearl" x2="0" y2="1">
+                  <stop stop-color="#b3756a"/><stop offset=".16" stop-color="#ffe1c6"/><stop offset=".32" stop-color="#fffcf0"/><stop offset=".47" stop-color="#ffdfcd"/><stop offset=".8" stop-color="#e7a6a1"/><stop offset="1" stop-color="#a26456"/>
                 </linearGradient>
+                <linearGradient id="gold" x2="0" y2="1">
+                  <stop stop-color="#8e4818"/><stop offset=".26" stop-color="#ffe490"/><stop offset=".42" stop-color="#fff8c8"/><stop offset=".69" stop-color="#c58136"/><stop offset=".86" stop-color="#ffdf8c"/><stop offset="1" stop-color="#8f471d"/>
+                </linearGradient>
+                <pattern id="teeth" width="6" height="4" patternUnits="userSpaceOnUse">
+                  <path d="M0 0Q3 5.8 6 0" fill="#f5fcff" stroke="#758594" stroke-width=".9"/>
+                </pattern>
               </defs>
-              <path fill="url(#steel)" stroke="#6d666d" stroke-width="1.5" d="M4 39Q22 11 98 11V41L72 43Q32 44 4 39Z"/>
-              <path d="M5 39Q65 41 95 35" fill="none" stroke="#fff" stroke-width="3"/>
-              <rect x="96" y="13" width="75" height="21" rx="9" fill="url(#grip)" stroke="#5a2432"/>
-              <rect x="94" y="10" width="10" height="28" rx="3" fill="url(#steel)" stroke="#876b4d"/>
-              <g fill="#ffe0a1" stroke="#a76d41"><circle cx="116" cy="23" r="3"/><circle cx="155" cy="23" r="3"/></g>
+              <path d="M6 38Q-4 21 17 15Q72 10 161 16L184 16V34Q163 34 153 43L21 43Q11 43 6 38Z" fill="url(#steel)" stroke="#676373" stroke-width="1.6"/>
+              <path d="M5 32Q6 18 20 17Q73 13 171 18" fill="none" stroke="white" stroke-width="2.8"/>
+              <path d="M8 36Q18 40 155 36L151 41H18Z" fill="#faffff"/>
+              <path d="M18 40H151V44H18Z" fill="url(#teeth)"/>
+              <path d="M31 27Q54 26 72 29T108 28M42 27q7-8 16 0m21 2q7 7 15 0" stroke="#8797a3" opacity=".8" fill="none"/>
+              <path d="M183 16Q221 18 264 9C302 2 301 46 268 41Q229 34 183 34Z" fill="url(#pearl)" stroke="#935036" stroke-width="1.6"/>
+              <path d="M197 19Q238 18 269 12" stroke="#fffaf4" stroke-width="3" stroke-linecap="round"/>
+              <g fill="url(#gold)" stroke="#8f5430">
+                <rect x="167" y="11" width="11" height="28" rx="4"/><rect x="177" y="7" width="7" height="36" rx="3"/>
+                <path d="M184 10Q194 16 202 14V36Q194 34 184 40Z"/>
+                <path d="M265 9C300 1 305 48 265 41Q293 24 265 9Z"/>
+                <path d="M237 32Q218 20 230 19Q235 18 237 22Q241 16 246 19Q254 24 237 32Z"/>
+              </g>
             </svg>
           </span>
           <svg id="trail" aria-hidden="true"><polyline fill="none" stroke="#d87e85" stroke-linecap="round" stroke-width="4"/></svg>
@@ -88,7 +115,49 @@
     <section hidden id="wish" aria-label="Birthday celebration">
       <div class="wish-wrap">
         <h1 id="birthday"></h1>
-        <img src="assets/images/jelly.svg" class="jelly" alt="Strawberry jelly cake with three candles" draggable="false">
+        <div class="served">
+          <div class="jelly">
+            <img src="assets/images/jelly.svg" alt="Strawberry birthday cake with a slice cut out" draggable="false">
+            <svg viewBox="0 0 360 360" aria-hidden="true">
+              <defs>
+                <linearGradient id="inside" x2=".8" y2=".3">
+                  <stop stop-color="#932040"/><stop offset=".55" stop-color="#e55a6c"/><stop offset="1" stop-color="#ffb48e"/>
+                </linearGradient>
+              </defs>
+              <path fill="#a63454" d="M180 157L278 170L294 280Q282 301 246 294Q219 310 180 299Z"/>
+              <path fill="url(#inside)" d="M180 157L278 170L294 280L180 263Z"/>
+              <path fill="#ffe7cd" d="M180 157L278 170L280 181L180 168ZM180 197L284 211L286 223L180 208ZM180 237L290 251L292 263L180 247Z"/>
+              <path fill="#9e2e49" d="M180 157L195 185V299L180 299Z"/>
+              <path fill="#ffe6cc" d="M195 299L195 265L294 280Q273 310 195 303Z"/>
+            </svg>
+          </div>
+          <svg class="piece" viewBox="0 0 360 360" aria-hidden="true">
+            <defs>
+              <linearGradient id="sponge" x2=".13" y2="1">
+                <stop stop-color="#fe8078"/><stop offset=".4" stop-color="#ffc497"/><stop offset="1" stop-color="#e98150"/>
+              </linearGradient>
+              <linearGradient id="icing">
+                <stop stop-color="#ffbdc2"/><stop offset=".24" stop-color="#ff6a8f"/><stop offset=".6" stop-color="#ff8796"/><stop offset="1" stop-color="#d72657"/>
+              </linearGradient>
+              <radialGradient id="fruitRed" cx=".28" cy=".25" r=".8">
+                <stop stop-color="#ffa18e"/><stop offset=".5" stop-color="#ff4345"/><stop offset="1" stop-color="#af1036"/>
+              </radialGradient>
+            </defs>
+            <g stroke-linejoin="round">
+              <path d="M158 158L243 184V301L158 269Z" fill="url(#sponge)" stroke="#c55249" stroke-width="2"/>
+              <path d="M158 158L243 184V198L158 171ZM158 202L243 229V243L158 215ZM158 246L243 275V289L158 259Z" fill="#fff5db"/>
+              <path d="M158 199L243 226M158 243L243 272" stroke="#de3b51" stroke-width="6"/>
+              <path d="M168 187l3 1m15 3 4 1m12 15 2 1m13 1 2 1m10 8 2 1m-54 16 3 1m11-6 4 1m14 15 4 1m10-2 3 1" stroke="#cb6547" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+              <path d="M243 184Q280 180 300 162L314 274Q289 302 243 301Z" fill="url(#icing)" stroke="#d93660" stroke-width="2"/>
+              <path d="M243 256Q287 253 311 237L312 251Q288 269 243 273Z" fill="#fff0df"/>
+              <path d="M158 158L300 162Q285 185 243 186Z" fill="#ff9aa8" stroke="#ffe6de" stroke-width="3"/>
+              <path d="M215 157Q231 130 250 151Q272 166 248 174L211 169Z" fill="#fff1dc"/>
+              <path d="M215 150Q220 130 237 115Q245 110 251 123Q275 168 238 165Q211 165 215 150Z" fill="url(#fruitRed)"/>
+              <path d="M224 147L226 143M236 153L237 150M248 144L249 140M239 133L240 130M252 155L253 153" stroke="#fff4c5" stroke-width="3" stroke-linecap="round"/>
+              <path d="M260 198L261 224M290 185L292 201" stroke="#ffe2e5" stroke-width="7" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
       </div>
     </section>
     <section hidden id="gallery" aria-labelledby="memories">

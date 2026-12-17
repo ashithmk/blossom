@@ -2,6 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const config = window.gift;
+  const {effect,music,prepare}=window.giftSound;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = $("stage"), fx = $("effects");
   let active = "welcome", busy = false, digits = "", noteIndex = 0, opened = false;
@@ -72,6 +73,7 @@
     $("like").setAttribute("aria-pressed",String(liked));
     $("like").setAttribute("aria-label",liked?"Unlike this photo":"Like this photo");
     const b=$("like").getBoundingClientRect();
+    effect("tap");
     if(liked)sprinkle(fx,b.left+b.width/2,b.top+b.height/2,true);
   };
   const sleep = time => new Promise(resolve => setTimeout(resolve, time));
@@ -91,7 +93,7 @@
   preload(config.portrait);
   preload(config.cats);
   $("birthday").textContent = config.heading;
-  for (const str of ["Hey "+config.recipient+",", ...config.greeting]) {
+  for (const str of ["My "+config.recipient+",", ...config.greeting]) {
     const p = document.createElement("p");
     p.textContent = str;
     $("intro").append(p);
@@ -115,7 +117,9 @@
     $(name).hidden = false;
     $(name).scrollTop = 0;
     if(name==="pin") resetPin();
-    if(name==="notes") renderNote();
+    if(name==="notes") {renderNote();music("quotes")}
+    if(name==="pull") prepare("quotes");
+    if(name==="cake") prepare("birthday");
     if(name==="cake") clearCut();
     navigation();
   }
@@ -123,6 +127,11 @@
     if (busy || !to || $("letter").open || memory.open) return;
     lock(true);
     stopConfetti();
+    if(active==="notes" || active==="wish") music();
+    if(kind==="wave" || kind==="radial") effect("soft");
+    if(kind==="unlock") effect("latch");
+    if(kind==="slide") effect("tap");
+    if(kind==="pop" && reduced.matches) effect("pop");
     navigation();
     const old = $(active), target = $(to);
     const running = [];
@@ -158,7 +167,15 @@
       } else if(kind==="wish") {
         showScene(to);
         animate($("birthday"),[{opacity:0,transform:"translateY(25px) scale(.92)"},{opacity:1,transform:"none"}],470);
-        await wobble(target.querySelector(".jelly"), 1.35);
+        const piece=target.querySelector(".piece");
+        await Promise.all([wobble(target.querySelector(".jelly"),.63),
+          animate(piece,[
+            {transform:"translate(0,0) scale(.94)"},
+            {transform:"translate(15%,-21%) rotate(-12deg) scale(1.08)",offset:.34},
+            {transform:"translate(19%,11%) rotate(3deg) scale(1.04,.94)",offset:.68},
+            {transform:"translate(19%,5%) rotate(-2deg)",offset:.83},
+            {transform:"translate(19%,9%)"}
+          ],840,0,"ease-in-out")]);
       } else if(kind==="fade") {
         await animate(old,[{opacity:1},{opacity:0}],360);
         showScene(to);
@@ -183,6 +200,7 @@
   function goBack(){
     if(busy || memory.open || $("letter").open) return;
     if(active==="notes" && noteIndex>0) {
+      effect("turn");
       noteIndex--;
       renderNote();
       return;
@@ -243,12 +261,14 @@
   }
   async function key(value) {
     if (busy || active!=="pin") return;
+    if(value==="Backspace" || digits.length<3) effect("key");
     $("feedback").textContent="";
     digits = value==="Backspace" ? digits.slice(0,-1) : digits+value;
     updateDots();
     if(digits.length!==4) return;
     if(digits===config.pin) return go("bloom","unlock");
     lock(true);
+    effect("tap");
     $("pin").classList.add("error");
     $("feedback").textContent="Try again";
     await sleep(490);
@@ -275,6 +295,7 @@
     const button=$("popper"), box=button.querySelector("img").getBoundingClientRect();
     const x0=box.left+box.width*.55, y0=box.top+box.height*.45;
     await animate(button,[{transform:"none"},{transform:"scale(.83) rotate(-7deg)"}],160);
+    effect("pop");
     animate(button,[{opacity:1,transform:"scale(.83)"},{opacity:1,transform:"scale(1.16) translate(-6%,6%)"},{opacity:0,transform:"scale(.65) translate(-20%,20%)"}],390);
     const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
     const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
@@ -362,7 +383,7 @@
   const knife=$("knife"),slice=$("slice");
   const cutInstructions=$("cut-hint").textContent;
   function clearCut(retry=false){
-    slice.classList.remove("cutting");
+    slice.classList.remove("cutting","finished");
     knife.removeAttribute("style");
     $("cut-hint").textContent=retry?"Start at the left edge and drag all the way across.":cutInstructions;
     meter.hidden=true;trail.setAttribute("points","");
@@ -370,15 +391,19 @@
   async function celebrate(){
     if(active!=="cake" || busy) return;
     lock(true);
+    effect("cut");
+    music("birthday");
+    slice.classList.add("finished");
     meter.hidden=false;
     meter.style.setProperty("--done","100%");
     meter.firstElementChild.textContent="100%";
     $("cut-hint").textContent="You did it!";
-    await sleep(reduced.matches?0:345);
+    await sleep(reduced.matches?0:280);
     lock(false);go("wish","wish");
   }
   drag($("slice"),{
     down(s){
+      effect("soft");
       wobble(jelly);
       slice.classList.add("cutting");
       $("cut-hint").textContent="Keep dragging across the cake…";
@@ -437,6 +462,7 @@
   const card=$("deck");
   async function revealPhoto(dx=0,commit=true){
     if(busy || active!=="gallery" || memory.open)return;
+    effect(commit?"photo":"soft");
     lock(true);
     if(!reduced.matches){
       const a=play(card,[{transform:card.style.transform||"rotate(-3deg)"},
@@ -459,6 +485,7 @@
     navigation();
   }
   memory.onclose=()=>{
+    if(memory.returnValue!=="continue") effect("tap");
     if(memory.returnValue==="continue")go("pull");
     else card.focus({preventScroll:true});
   };
@@ -476,6 +503,7 @@
     chain.style.transform="rotate("+(-Math.atan2(dx,y))+"rad)";
   }
   async function release(ok){
+    effect(ok?"latch":"soft");
     lock(true);
     if(!reduced.matches){
       const a=play(chain,[{height:chain.style.height,transform:chain.style.transform},
@@ -536,6 +564,7 @@
   async function turnNote(){
     if(busy||active!=="notes")return;
     lock(true);
+    effect("peel");
     const piece=createPeel();
     if(!reduced.matches){
       await new Promise(resolve=>{
@@ -589,19 +618,22 @@
   }
   seal.onclick=async()=>{
     if(busy || letter.open) return;
+    if(!reduced.matches) effect("seal");
     lock(true);seal.classList.add("open");
     if(!reduced.matches) await sleep(650);
     if(opened || reduced.matches) completeLetter();else typeLetter();
     opened=true;
+    effect("unfold");
     letter.showModal();
-    if(!reduced.matches) letter.animate([{transform:"translateY(25px) scale(.93)",opacity:0},{transform:"none",opacity:1}],{duration:320,easing:"ease-out"});
+    if(!reduced.matches) letter.animate([{transform:"perspective(950px) translateY(90px) rotateX(-31deg) rotate(-4deg) scale(.73)",opacity:0},{transform:"perspective(950px) rotateX(3deg) rotate(.45deg)",opacity:1,offset:.76},{transform:"rotate(-.4deg)",opacity:1}],{duration:540,easing:"ease-out"});
     lock(false);
   };
-  $("skip").onclick=()=>{completeLetter();words.focus()};
+  $("skip").onclick=()=>{effect("tap");completeLetter();words.focus()};
   $("again").onclick=()=>{
+    effect("turn");
     words.scrollTo({top:0,behavior:reduced.matches?"instant":"smooth"});
     words.focus({preventScroll:true});
   };
   $("close").onclick=()=>letter.close();
-  letter.onclose=()=>{clearInterval(typingTimer);seal.classList.remove("open");seal.focus()};
+  letter.onclose=()=>{effect("close");clearInterval(typingTimer);seal.classList.remove("open");seal.focus()};
 })();
