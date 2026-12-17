@@ -3,7 +3,7 @@
 window.gift = {
   recipient: "Lady",
   pin: "2005",
-  heading: "Happy Birthday, My Girl!",
+  heading: "Happy Birthday, My Lady!",
   greeting: ["I know this isn't a normal birthday gift...", "But I made this just for you."],
   portrait: "assets/photos/portrait.webp",
   cats: "assets/photos/cats.webp",
@@ -33,7 +33,7 @@ window.gift = {
     "Don't forget to breathe."
   ],
   letter: [
-    "Hey Lady,",
+    "My Lady,",
     "I kept thinking about what to get you for your 21st. Somewhere along the way, I ended up putting five cats in charge of saying happy birthday. I hope they made you smile.",
     "I wish I could’ve been there to cut the cake with you. And yes, I’m a little sad that I only have that one photo. Next time we’re together, can we take a few more? Even the blurry ones. Especially those.",
     "Of all the little notes you just read, the last one is the one I hope you remember on the hard days. Take a breath. You’ve got time, and you can always call me.",
