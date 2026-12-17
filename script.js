@@ -4,10 +4,76 @@
   const config = window.gift;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const stage = $("stage"), fx = $("effects");
-  let active = "welcome", busy = false, digits = "", photo = 0, opened = false;
-  const forward = { greeting:"fire", wish:"gallery", gallery:"pull" };
-  const backward = {greeting:"bloom",fire:"greeting",cake:"fire",wish:"cake",gallery:"wish",pull:"gallery",envelope:"pull"};
-  const photoList = config.photos.length ? config.photos : [{src:"assets/images/flower-0.webp",alt:"A blossom for you"}];
+  let active = "welcome", busy = false, digits = "", noteIndex = 0, opened = false;
+  const forward = { greeting:"party", wish:"gallery", gallery:"pull" };
+  const backward = {greeting:"bloom",party:"greeting",cake:"party",wish:"cake",gallery:"wish",pull:"gallery",notes:"pull",envelope:"notes"};
+  const memory = $("memory");
+  $("cats").src=config.cats;
+  $("front").src=config.portrait;
+  $("memory-text").textContent=config.photoMessage;
+  $("notes-title").textContent=config.notesTitle.replace(/21 /g,"21\u00a0");
+  let photoSeen=false;
+
+  // The distant landscape and the close petals move at different speeds.
+  const world=$("world"), field=$("petals"), view=$("view");
+  let motionFrame=0,px=0,py=0;
+  function aim(x,y){
+    if(reduced.matches)return;
+    px=x;py=y;
+    if(motionFrame)return;
+    motionFrame=requestAnimationFrame(()=>{
+      motionFrame=0;
+      world.style.setProperty("--dx",px.toFixed(3));
+      world.style.setProperty("--dy",py.toFixed(3));
+    });
+  }
+  const point=e=>aim(e.clientX/innerWidth*2-1,e.clientY/innerHeight*2-1);
+  window.addEventListener("pointermove",point,{passive:true});
+  window.addEventListener("pointerdown",point,{passive:true});
+  window.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")aim(0,0)});
+  document.documentElement.addEventListener("pointerleave",()=>aim(0,0));
+  function startWind(){
+    field.replaceChildren();
+    if(reduced.matches){world.removeAttribute("style");return}
+    for(let i=0;i<30;i++){
+      const petal=document.createElement("i");
+      const depth=Math.random();
+      petal.style.cssText="left:"+(Math.random()*121-5)+"%;--z:"+(depth*210-100)+"px;--size:"+(6+depth*13)+"px;--curve:"+(Math.random()*150+35)+"px;animation-duration:"+(19-depth*8+Math.random()*7)+"s;animation-delay:-"+Math.random()*23+"s";
+      field.append(petal);
+    }
+  }
+  startWind();
+  reduced.addEventListener("change",startWind);
+  function sprinkle(host,x,y,heart=false){
+    if(reduced.matches)return;
+    for(let i=0;i<(heart?11:6);i++){
+      const el=document.createElement("i"),theta=i*2.4;
+      el.className=heart?"little-heart":"twinkle";
+      el.textContent=heart?"♥":"✦";
+      el.style.cssText="top:"+y+"px;left:"+x+"px;font-size:"+(10+Math.random()*12)+"px";
+      host.append(el);
+      const distance=32+Math.random()*63;
+      const animation=el.animate([
+        {opacity:0,transform:"translate(-50%,-50%) scale(.3)"},
+        {opacity:1,offset:.22},
+        {opacity:0,transform:"translate("+Math.cos(theta)*distance+"px,"+(Math.sin(theta)*distance-(heart?70:0))+"px) scale(.6) rotate("+theta*3+"deg)"}
+      ],{duration:heart?870:480,easing:"ease-out"});
+      animation.onfinish=()=>el.remove();
+    }
+  }
+  stage.addEventListener("click",e=>{
+    const b=e.target.closest("button");
+    if(!b || b.id==="like" || b.classList.contains("gesture") || !e.detail)return;
+    sprinkle(fx,e.clientX,e.clientY);
+  },true);
+  $("like").onclick=()=>{
+    if(busy)return;
+    const liked=$("like").getAttribute("aria-pressed")!=="true";
+    $("like").setAttribute("aria-pressed",String(liked));
+    $("like").setAttribute("aria-label",liked?"Unlike this photo":"Like this photo");
+    const b=$("like").getBoundingClientRect();
+    if(liked)sprinkle(fx,b.left+b.width/2,b.top+b.height/2,true);
+  };
   const sleep = time => new Promise(resolve => setTimeout(resolve, time));
   const play = (el, frames, duration, delay=0, easing="cubic-bezier(.45,0,.2,1)") =>
     el.animate(frames,{duration,delay,easing,fill:"both"});
@@ -22,7 +88,8 @@
   }
   const flowerPaths = Array.from({length:9},(_,i) => "assets/images/flower-"+i+".webp");
   const flowersReady = Promise.all(flowerPaths.map(preload));
-  photoList.forEach(p => preload(p.src));
+  preload(config.portrait);
+  preload(config.cats);
   $("birthday").textContent = config.heading;
   for (const str of ["Hey "+config.recipient+",", ...config.greeting]) {
     const p = document.createElement("p");
@@ -36,21 +103,24 @@
   }
   function navigation() {
     $("back").hidden = !backward[active] || busy;
-    $("next").hidden = !forward[active] || busy;
+    $("next").hidden = !forward[active] || busy || (active==="gallery" && !photoSeen);
   }
   let stopConfetti = () => {};
   function showScene(name) {
     $(active).hidden = true;
     active = name;
+    stage.dataset.scene=name;
+    world.classList.toggle("soft",name!=="welcome");
+    if(name!=="welcome")view.style.setProperty("--zoom",String(1.04+Array.from(stage.querySelectorAll("section")).indexOf($(name))*.004));
     $(name).hidden = false;
     $(name).scrollTop = 0;
     if(name==="pin") resetPin();
-    if(name==="gallery") renderPhotos();
+    if(name==="notes") renderNote();
     if(name==="cake") clearCut();
     navigation();
   }
   async function go(to,kind="slide",direction=1) {
-    if (busy || !to || $("letter").open) return;
+    if (busy || !to || $("letter").open || memory.open) return;
     lock(true);
     stopConfetti();
     navigation();
@@ -62,14 +132,13 @@
       return anim.finished;
     };
     try {
-      if(to==="gallery") await preparePair(photo);
+      if(to==="gallery") await preload(config.portrait);
       if (reduced.matches) {
         showScene(to);
       } else if (kind==="wave" || kind==="radial") {
         await flowers(kind==="wave",to,animate);
-      } else if(kind==="burn") {
-        await animate($("ignite"),[{scale:1,opacity:1},{scale:.3,opacity:0}],260);
-        await burn(to);
+      } else if(kind==="pop") {
+        await pop(to,animate);
       } else if(kind==="unlock") {
         const node = old.querySelector("img");
         const rect = node.getBoundingClientRect();
@@ -89,14 +158,14 @@
       } else if(kind==="wish") {
         showScene(to);
         animate($("birthday"),[{opacity:0,transform:"translateY(25px) scale(.92)"},{opacity:1,transform:"none"}],470);
-        await animate(target.querySelector("canvas"),[{transform:"translateY(-18px)"},{transform:"none"}],360);
+        await wobble(target.querySelector(".jelly"), 1.35);
       } else if(kind==="fade") {
         await animate(old,[{opacity:1},{opacity:0}],360);
         showScene(to);
         await animate(target,[{opacity:0},{opacity:1}],410);
       } else {
         target.hidden=false;
-        if(to==="gallery") renderPhotos();
+        if(to==="notes") renderNote();
         const shift = n => "translateX("+(n*direction*100)+"%)";
         await Promise.all([animate(old,[{transform:shift(0)},{transform:shift(-1)}],590),
           animate(target,[{transform:shift(1)},{transform:shift(0)}],590)]);
@@ -111,11 +180,20 @@
     }
     if(kind==="wish" && !reduced.matches) confetti();
   }
-  $("back").onclick = () => go(backward[active],"slide",-1);
+  function goBack(){
+    if(busy || memory.open || $("letter").open) return;
+    if(active==="notes" && noteIndex>0) {
+      noteIndex--;
+      renderNote();
+      return;
+    }
+    go(backward[active],"slide",-1);
+  }
+  $("back").onclick=goBack;
   $("next").onclick = () => go(forward[active]);
   $("begin").onclick = () => go("pin","wave");
   $("open-bloom").onclick = () => go("greeting","radial");
-  $("ignite").onclick = () => go("cake","burn");
+  $("popper").onclick = () => go("cake","pop");
 
   // Position overlapping cutouts on a jittered grid. Distance from the
   // chosen origin controls the order in which the flowers open.
@@ -185,101 +263,77 @@
     $("keys").append(button);
   }
   document.addEventListener("keydown",event=>{
-    if(event.altKey || event.ctrlKey || event.metaKey || $("letter").open) return;
+    if(event.altKey || event.ctrlKey || event.metaKey || memory.open || $("letter").open) return;
     if(active==="pin" && /^(\d|Backspace)$/.test(event.key)){
       event.preventDefault();
       if(!event.repeat) key(event.key);
-    } else if(event.key==="Escape" && backward[active]) go(backward[active],"slide",-1);
+    } else if(event.key==="Escape" && backward[active]) goBack();
   });
 
-  // An irregular ring of embers burns away a peach canvas.
-  function burn(to){
-    showScene(to);
-    const canvas=document.createElement("canvas");
-    fx.append(canvas);
-    const w=canvas.width=innerWidth,h=canvas.height=innerHeight;
+  // The popper launches paper strips in an arc. The cake appears as they fall.
+  async function pop(to,animate) {
+    const button=$("popper"), box=button.querySelector("img").getBoundingClientRect();
+    const x0=box.left+box.width*.55, y0=box.top+box.height*.45;
+    await animate(button,[{transform:"none"},{transform:"scale(.83) rotate(-7deg)"}],160);
+    animate(button,[{opacity:1,transform:"scale(.83)"},{opacity:1,transform:"scale(1.16) translate(-6%,6%)"},{opacity:0,transform:"scale(.65) translate(-20%,20%)"}],390);
+    const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+    const W=innerWidth,H=innerHeight,dpr=Math.min(2,devicePixelRatio||1);
+    canvas.width=W*dpr;canvas.height=H*dpr;
     canvas.style.cssText="inset:0;width:100%;height:100%";
-    const ctx=canvas.getContext("2d");
-    const start=performance.now(), R=Math.hypot(w,h)*.61;
-    const sparks=Array.from({length:120},()=>[Math.random()*Math.PI*2,Math.random()*50,Math.random()*3]);
-    return new Promise(resolve=>{
-      function paint(now){
-        const t=Math.min(1,(now-start)/1830);
-        const radius=R*Math.pow(t,1.45),k=Math.min(1,t*8);
-        ctx.clearRect(0,0,w,h);
-        ctx.fillStyle="#fbf0ee";ctx.fillRect(0,0,w,h);
-        const edge = a=> radius + k*(13*Math.sin(12*a+t*7)+9*Math.cos(23*a-t*15)+5*Math.sin(67*a+t*30)+3*Math.sin(125*a-t*6));
-        for(const [delta,color] of [[43,"#ffcf9c88"],[34,"#ff9b43"],[22,"#ec632a"],[9,"#983617"],[0,"#602419"],[-8,"#fff"]]){
-          ctx.beginPath();
-          for(let i=0;i<=540;i++){
-            const a=i/540*Math.PI*2, r=Math.max(0,edge(a)+delta*k);
-            ctx.lineTo(w/2+r*Math.cos(a),h/2+r*Math.sin(a));
-          }
-          ctx.closePath();
-          ctx.globalCompositeOperation=delta<0?"destination-out":"source-over";
-          ctx.fillStyle=color;ctx.fill();
+    ctx.scale(dpr,dpr);
+    fx.append(canvas);
+    const colors=["#f27996","#ffc453","#db5682","#a588d6","#83cab7","#ff9868"];
+    const flakes=Array.from({length:Math.min(230,Math.floor(90+W/7))},(_,i)=>({
+      vx:(Math.random()-.48)*W*1.72,vy:H*(.56+Math.random()*.78),
+      g:H*(.97+Math.random()*.43),phi:Math.random()*Math.PI*2,
+      size:4+Math.random()*6,spin:(.5-Math.random())*12,
+      color:colors[i%colors.length],ribbon:i%9===0
+    }));
+    const start=performance.now();
+    const falling=new Promise(resolve=>{
+      function paint(now) {
+        const t=Math.max(0,(now-start)/1000);
+        ctx.clearRect(0,0,W,H);
+        ctx.globalAlpha=Math.max(0,Math.min(1,(2.85-t)/.52));
+        for(const f of flakes){
+          const x=x0+f.vx*(1-Math.exp(-2.2*t))*.67+Math.min(t,1)*24*Math.sin(t*4+f.phi);
+          const y=y0-f.vy*t+.5*f.g*t*t;
+          ctx.save();ctx.translate(x,y);ctx.rotate(f.phi+f.spin*t);
+          const bright=Math.sin(t*f.spin+f.phi);
+          ctx.fillStyle=ctx.strokeStyle=bright>.94?"#fff7cf":f.color;
+          ctx.scale(1+.32*Math.sin(f.phi),1+.32*Math.sin(f.phi));
+          if(f.ribbon){
+            ctx.beginPath();ctx.lineWidth=3;
+            for(let i=0;i<46;i++)ctx.lineTo(5*Math.sin(i*.30+t*7),i);
+            ctx.stroke();
+          }else ctx.fillRect(-f.size/2,-3,f.size*1.55,7*Math.cos(f.phi+t*9));
+          ctx.restore();
         }
-        ctx.globalCompositeOperation="source-over";
-        ctx.fillStyle="#ffc375";
-        for(const [a,offset,size] of sparks){
-          const r=edge(a)+offset*k;
-          ctx.fillRect(w/2+r*Math.cos(a),h/2+r*Math.sin(a),size*k*2,size*k);
-        }
-        if(t===1) resolve(); else requestAnimationFrame(paint);
+        if(t<2.85)requestAnimationFrame(paint);else resolve();
       }
       requestAnimationFrame(paint);
     });
+    await sleep(720);
+    showScene(to);
+    await Promise.all([falling,animate($("cake").firstElementChild,[
+      {opacity:0,transform:"translateY(30px) scale(.95)"},{opacity:1,transform:"none"}
+    ],1520)]);
   }
-
-  // Draw at native pixel resolution so the little cake stays crisp.
-  function pixelCake(canvas) {
-    const c=canvas.getContext("2d"), edge="#965985", blush="#ffb5d3";
-    const box=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(Math.round(x),Math.round(y),w,h)};
-    function oval(cx,cy,rx,ry,col){
-      for(let j=-ry;j<=ry;j++){
-        const span=Math.round(rx*Math.sqrt(1-j*j/(ry*ry)));
-        box(cx-span,cy+j,2*span+1,1,col);
-      }
-    }
-    for(const [r,col] of [[6,edge],[5,"#ffd9e6"]]){
-      for(let i=0;i<20;i++){
-        const a=i*Math.PI/10;
-        oval(38+30*Math.cos(a),53+15*Math.sin(a),r,r,col);
-      }
-      oval(38,53,34,17,col);
-    }
-    for(let i=0;i<=10;i++){
-      const a=i*Math.PI/10;
-      let x=38+32*Math.cos(a), y=53+17*Math.sin(a);
-      for(const [dx,dy] of [[0,1],[0,-1],[1,0],[-1,0]]) box(x+dx,y+dy,1,1,edge);
-    }
-    for(let i=-29;i<=29;i++){
-      const arc=Math.round(8*Math.sqrt(1-(i/29)**2)), x=38+i;
-      const drip=Math.round(3*Math.sin(i*.56)+2*Math.cos(i*.47));
-      box(x,26,1,29+arc,edge);
-      if(Math.abs(i)<29){
-        box(x,26,1,28+arc,"#fc8bb6");
-        box(x,41+arc,1,4,"#ffe4ee");
-        box(x,26,1,10+arc+drip,edge);
-        box(x,26,1,9+arc+drip,blush);
-      }
-    }
-    oval(38,26,29,8,edge);oval(38,26,28,7,"#ffcade");
-    for(const [x,y] of [[18,24],[28,20],[47,20],[58,24],[36,29]]){
-      oval(x,y,4,4,edge);oval(x,y,3,3,"#f35c9d");
-      box(x-1,y-2,2,2,"#ffe3e5");box(x+1,y+1,1,1,"#fff");
-      box(x,y-5,4,2,"#7da532");box(x+2,y-3,2,2,"#98ce3c");
-    }
-    for(const [x,y] of [[23,23],[38,20],[52,23]]){
-      box(x-2,y-12,5,13,edge);box(x-1,y-11,3,11,"#efaae5");
-      box(x-1,y-11,1,10,"#fff4fa");
-      oval(x,y-16,2,4,edge);oval(x,y-16,1,3,"#ffcf69");box(x,y-16,1,3,"#fff8cd");
-    }
-    for(const [x,y] of [[13,43],[22,52],[55,54],[62,42],[34,58]]){
-      box(x-1,y,3,1,"#fff1f6");box(x,y-1,1,3,"#fff1f6");
-    }
+  // Damped squash and stretch, anchored at the base of the jelly.
+  const jelly=$("slice").querySelector(".jelly");
+  let bounce;
+  async function wobble(el,amount=1){
+    if(reduced.matches)return;
+    bounce?.cancel();
+    const frames=Array.from({length:42},(_,i)=>{
+      const t=i/41, wave=Math.sin(5.4*Math.PI*t)*Math.exp(-4*t)*amount;
+      return {transform:i===41?"none":"scale("+(1+.15*wave)+","+(1-.18*wave)+") skewX("+(wave*4)+"deg)"};
+    });
+    const a=bounce=play(el,frames,790,0,"linear");
+    try {await a.finished} catch(e){if(e.name!=="AbortError")throw e}
+    a.cancel();
+    if(bounce===a)bounce=null;
   }
-  document.querySelectorAll(".pixel").forEach(pixelCake);
 
   // One pointer at a time, including when a finger leaves the target.
   function drag(el,handlers){
@@ -305,7 +359,12 @@
     el.onkeydown=e=>{if(e.key===handlers.arrow && !busy && !start){e.preventDefault();handlers.activate()}};
   }
   const meter=$("meter"), trail=$("trail").firstElementChild;
-  function clearCut(){
+  const knife=$("knife"),slice=$("slice");
+  const cutInstructions=$("cut-hint").textContent;
+  function clearCut(retry=false){
+    slice.classList.remove("cutting");
+    knife.removeAttribute("style");
+    $("cut-hint").textContent=retry?"Start at the left edge and drag all the way across.":cutInstructions;
     meter.hidden=true;trail.setAttribute("points","");
   }
   async function celebrate(){
@@ -314,17 +373,31 @@
     meter.hidden=false;
     meter.style.setProperty("--done","100%");
     meter.firstElementChild.textContent="100%";
-    await sleep(reduced.matches?0:220);
+    $("cut-hint").textContent="You did it!";
+    await sleep(reduced.matches?0:345);
     lock(false);go("wish","wish");
   }
   drag($("slice"),{
-    down(s){s.lo=s.hi=Math.max(0,Math.min(s.rect.width,s.x-s.rect.left));s.points=[[s.lo,s.y-s.rect.top]];s.progress=0},
+    down(s){
+      wobble(jelly);
+      slice.classList.add("cutting");
+      $("cut-hint").textContent="Keep dragging across the cake…";
+      // Let someone grabbing the handle use the remaining space on the plate.
+      const w=s.rect.width;
+      s.grip=Math.max(0,Math.min(1,(s.x-s.rect.left)/w));
+      s.fromRight=s.grip>.82;
+      s.startTip=s.fromRight ? .94 : .06;
+      s.travel=Math.max(.30,Math.min(.80,s.fromRight?s.grip-.07:.94-s.grip))*w;
+      s.points=[[w*s.startTip,s.rect.height*.62]];
+      knife.style.left=(s.startTip*100)+"%";knife.style.top="62%";
+    },
     move(s,dx,dy){
-      const x=s.x+dx-s.rect.left,y=s.y+dy-s.rect.top;
-      if(y<0 || y>s.rect.height) return;
-      const px=Math.max(0,Math.min(x,s.rect.width));
-      s.lo=Math.min(px,s.lo);s.hi=Math.max(px,s.hi);
-      s.progress=Math.min(100,Math.floor((s.hi-s.lo)/s.rect.width*125));
+      const distance=dx*(s.fromRight?-1:1);
+      const progress=Math.max(0,Math.min(1,distance/s.travel));
+      const px=(s.startTip+progress*(s.fromRight ? -.88 : .88))*s.rect.width;
+      const y=Math.max(.42,Math.min(.8,.62+dy/s.rect.height))*s.rect.height;
+      knife.style.left=px+"px";knife.style.top=y+"px";
+      s.progress=Math.floor(progress*100);
       s.points.push([px,y]);
       trail.setAttribute("points",s.points.join(" "));
       meter.hidden=false;
@@ -332,7 +405,7 @@
       meter.firstElementChild.textContent=s.progress+"%";
       if(s.progress===100) celebrate();
     },
-    end(){clearCut()},activate:celebrate,arrow:"ArrowRight"
+    end(){clearCut(true);wobble(jelly,.7)},activate:celebrate,arrow:"ArrowRight"
   });
 
   function confetti(){
@@ -360,42 +433,39 @@
     frame=requestAnimationFrame(draw);
   }
 
-  const front=$("front"),under=$("under");
-  const at=i=>photoList[(i+photoList.length)%photoList.length];
-  const preparePair=i=>Promise.all([preload(at(i).src),preload(at(i+1).src)]);
-  function renderPhotos(){
-    [front,under].forEach((img,i)=>{
-      img.onerror=()=>{img.onerror=null;img.src=flowerPaths[0]};
-      img.src=at(photo+i).src;
-      img.style.transform="";
-    });
-    front.alt=at(photo).alt || "Photo "+(photo+1);
-    $("photo-status").textContent=(photo+1)+" of "+photoList.length+". "+front.alt;
-    preload(at(photo+2).src);
-  }
-  async function flip(dx=-1,commit=true){
-    if(busy || active!=="gallery") return;
+  // One keepsake. A swipe reveals the message, never a second portrait.
+  const card=$("deck");
+  async function revealPhoto(dx=0,commit=true){
+    if(busy || active!=="gallery" || memory.open)return;
     lock(true);
-    const running=[];
-    try{
-      const dist=commit?Math.sign(dx)*innerWidth:0;
-      if(!reduced.matches){
-        running.push(play(front,[{transform:front.style.transform||"none"},
-          {transform:"translateX("+dist+"px) rotate("+Math.sign(dist)*32+"deg)"}],commit?325:220));
-        if(commit) running.push(play(under,[{transform:getComputedStyle(under).transform},{transform:"none"}],325));
-        await Promise.all(running.map(a=>a.finished));
-      }
-      if(commit){
-        await preparePair(photo+1);
-        photo=(photo+1)%photoList.length;
-      }
-      renderPhotos();
-    } finally { running.forEach(a=>a.cancel());lock(false) }
+    if(!reduced.matches){
+      const a=play(card,[{transform:card.style.transform||"rotate(-3deg)"},
+        {transform:"translateX("+(-dx*.095)+"px) rotate(1deg)",offset:.7},
+        {transform:"rotate(-3deg)"}],commit?320:220,0,"ease-out");
+      await a.finished;
+      card.style.transform="";
+      a.cancel();
+    }
+    if(commit){
+      photoSeen=true;
+      memory.returnValue="";
+      memory.showModal();
+      if(!reduced.matches) memory.animate([
+        {transform:"scale(.74) translateY(18px)",opacity:0},
+        {transform:"scale(1.045)",opacity:1,offset:.75},{transform:"none"}
+      ],{duration:390,easing:"ease-out"});
+    }
+    lock(false);
+    navigation();
   }
-  drag($("deck"),{
-    move(s,dx){front.style.transform="translateX("+dx+"px) rotate("+dx/s.rect.width*24+"deg)"},
-    end(s,dx,dy,cancel){flip(dx,!cancel && Math.abs(dx)>=s.rect.width*.25)},
-    activate:()=>flip(),arrow:"ArrowLeft"
+  memory.onclose=()=>{
+    if(memory.returnValue==="continue")go("pull");
+    else card.focus({preventScroll:true});
+  };
+  drag(card,{
+    move(s,dx){if(!reduced.matches)card.style.transform="translateX("+dx*.8+"px) rotate("+(-3+dx/s.rect.width*18)+"deg)"},
+    end(s,dx,dy,cancel){revealPhoto(dx,!cancel && (Math.abs(dx)>s.rect.width*.18 || Math.hypot(dx,dy)<6))},
+    activate:()=>revealPhoto(),arrow:"ArrowLeft"
   });
 
   const chain=document.querySelector(".chain");
@@ -414,7 +484,7 @@
     }
     chain.style.cssText="";
     lock(false);
-    if(ok) go("envelope","fade");
+    if(ok) {noteIndex=0;go("notes","fade")}
   }
   drag($("handle"),{
     down(s){s.base=chain.offsetHeight},
@@ -422,6 +492,70 @@
     end(s,dx,dy,cancel){release(!cancel && dy>=pullDistance())},
     activate(){tug(0,pullDistance(),chain.offsetHeight);release(true)},arrow:"ArrowDown"
   });
+
+  // The next piece of paper sits under the current sheet throughout the tear.
+  const sheet=$("sheet"),tear=$("tear"),stack=tear.parentElement;
+  const papers=["#ffedac","#ffd6df","#dfecd4","#fcd9b8","#e8dcf5","#d6eaf0"];
+  function renderNote(){
+    const text=config.quotes[noteIndex],last=noteIndex===config.quotes.length-1;
+    const number=String(noteIndex+1).padStart(2,"0")+" / "+config.quotes.length;
+    sheet.classList.toggle("long",text.length>=70);
+    sheet.classList.toggle("short",text.length<=40);
+    sheet.style.setProperty("--note",papers[noteIndex%papers.length]);
+    sheet.querySelector(".note-count").textContent=number;
+    sheet.querySelector(".quote").textContent=text;
+    stack.classList.toggle("last",last);
+    $("note-help").textContent=last?"Tap to open your letter":"Tap to peel from the top";
+    $("announcement").textContent=number+". "+text;
+  }
+  function createPeel(){
+    const last=noteIndex===config.quotes.length-1;
+    const face=sheet.cloneNode(true);
+    face.removeAttribute("id");face.setAttribute("aria-hidden","true");
+    face.classList.add("peeling");
+    const fold=document.createElement("span");
+    fold.className="fold";
+    fold.style.setProperty("--paper",papers[noteIndex%papers.length]);
+    fold.setAttribute("aria-hidden","true");
+    tear.append(face,fold);
+    if(last)sheet.style.visibility="hidden";
+    else { noteIndex++;renderNote(); }
+    return {face,fold,last};
+  }
+  function showCurl(piece,progress){
+    const {fold,face}=piece;
+    const p=Math.max(0,Math.min(1,progress)),a=Math.sin(p*Math.PI);
+    const y=110*p,skew=12*a;
+    face.style.clipPath="polygon(0 "+(y-skew)+"%,100% "+(y+skew)+"%,100% 100%,0 100%)";
+    face.style.transform="perspective(650px) rotateX("+(-7*a)+"deg) translateY("+(p*p*7)+"%)";
+    fold.style.top=(y+p*p*7-1)+"%";
+    fold.style.height=(Math.min(28,p*90)+a*11)+"%";
+    fold.style.transform="rotate("+(skew*1.12)+"deg) rotateX("+(a*17)+"deg)";
+    fold.style.opacity=Math.min(1,p*18,(1-p)*5);
+  }
+  async function turnNote(){
+    if(busy||active!=="notes")return;
+    lock(true);
+    const piece=createPeel();
+    if(!reduced.matches){
+      await new Promise(resolve=>{
+        const t0=performance.now();
+        function draw(t){
+          const p=Math.max(0,Math.min(1,(t-t0)/740));
+          showCurl(piece,.25*p+.75*p*p);
+          if(p<1)requestAnimationFrame(draw);else resolve();
+        }
+        requestAnimationFrame(draw);
+      });
+    }
+    piece.face.remove();piece.fold.remove();
+    lock(false);
+    if(piece.last){
+      await go("envelope","fade");
+      sheet.style.visibility="";
+    }
+  }
+  tear.onclick=turnNote;
 
   const letter=$("letter"), words=$("words"), seal=$("unseal");
   const message=config.letter.join("\n\n");
@@ -432,6 +566,7 @@
   function completeLetter(fromStart=true){
     clearInterval(typingTimer);
     $("skip").hidden=true;
+    $("again").hidden=false;
     words.classList.remove("typing");
     words.textContent=message;
     words.scrollTop=fromStart?0:words.scrollHeight;
@@ -441,6 +576,7 @@
     words.textContent="";
     words.classList.add("typing");
     $("skip").hidden=false;
+    $("again").hidden=true;
     typingTimer=setInterval(()=>{
       const following=words.scrollHeight-words.clientHeight-words.scrollTop<35;
       words.append(chars[i++]);
@@ -449,7 +585,7 @@
         completeLetter(false);
         if(!following) words.scrollTop=pos;
       } else if(following) words.scrollTop=words.scrollHeight;
-    },22);
+    },16);
   }
   seal.onclick=async()=>{
     if(busy || letter.open) return;
@@ -462,6 +598,10 @@
     lock(false);
   };
   $("skip").onclick=()=>{completeLetter();words.focus()};
+  $("again").onclick=()=>{
+    words.scrollTo({top:0,behavior:reduced.matches?"instant":"smooth"});
+    words.focus({preventScroll:true});
+  };
   $("close").onclick=()=>letter.close();
   letter.onclose=()=>{clearInterval(typingTimer);seal.classList.remove("open");seal.focus()};
 })();
