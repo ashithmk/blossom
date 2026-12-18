@@ -4,12 +4,12 @@ window.gift = {
   recipient: "Lady",
   // The developer credit is separate from the birthday message.
   creator: {
-    name: "Ashith MK",
+    name: "",
     intro: "Full-stack developer in Kerala, India.",
     portfolio: "https://ashithmk.dev/"
   },
   pin: "2005",
-  heading: "Happy Birthday, My Girl!",
+  heading: "Happy Birthday, My Lady!",
   greeting: ["I know this isn't a normal birthday gift...", "But I made this just for you."],
   portrait: "assets/photos/portrait.webp",
   cats: "assets/photos/cats.webp",
